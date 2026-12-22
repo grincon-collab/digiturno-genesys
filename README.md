@@ -9,7 +9,8 @@ como un **workitem** (`POST /api/v2/taskmanagement/workitems`), con el mismo cue
 | `index.html` | Pantalla y estilos                                   |
 | `app.js`     | Token OAuth, consecutivo y envío del workitem        |
 | `config.js`  | Valores fijos no sensibles (estado, grupo, plataforma) |
-| `server.js`  | Servidor local opcional: pide el token y crea el workitem desde el servidor |
+| `server.js`  | Servidor local: pide el token y crea el workitem desde el servidor |
+| `worker.js`  | Lo mismo que `server.js`, publicado en Cloudflare para la URL pública |
 
 ## Datos sensibles
 
@@ -61,5 +62,12 @@ Abre `http://localhost:8080/`. La página detecta el servidor y lo indica en **C
 
 GitHub Pages desde la rama `main`, carpeta raíz: https://grincon-collab.github.io/digiturno-genesys/
 
-En la URL pública no hay servidor: funciona el **modo simulación**, y la prueba con Client Credentials
-queda bloqueada por Genesys. Para la prueba real usa `node server.js`.
+En la URL pública, las llamadas a Genesys pasan por el intermediario `worker.js`, publicado gratis en
+Cloudflare Workers (`proxyUrl` en `config.js`). Hace lo mismo que `server.js`, no guarda nada y solo
+acepta llamadas desde `https://grincon-collab.github.io`.
+
+Para publicar un cambio del intermediario:
+
+```bash
+npx wrangler deploy worker.js --name digiturno-genesys-proxy --compatibility-date 2026-12-01
+```

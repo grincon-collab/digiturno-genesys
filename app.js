@@ -16,12 +16,16 @@
   let conn = null;  // { region, clientId, clientSecret, typeId, queueId } | { simulated: true }
   let token = null; // { value, expiresAt }
   let wiped = false;
-  // Con "node server.js" las llamadas a Genesys las hace el servidor local (sin CORS).
-  // En GitHub Pages no hay servidor y se llama directo desde el navegador.
-  let viaServer = false;
+  // Las llamadas a Genesys las hace un servidor (Genesys no permite pedir el token
+  // Client Credentials desde el navegador):
+  //  - "local":   node server.js (misma dirección de la página)
+  //  - "público": el intermediario de config.js (proxyUrl), usado desde GitHub Pages
+  let serverBase = null; // null = sin servidor (llamada directa)
+  let serverKind = "";
+  const viaServer = () => serverBase !== null;
 
   async function serverCall(route, payload) {
-    const res = await fetch(route, {
+    const res = await fetch(serverBase + route, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -90,7 +94,7 @@
       return { id: "SIMULADO", body };
     }
     const c = conn;
-    if (viaServer) {
+    if (viaServer()) {
       const result = await serverCall("api/workitem", { conn: c, workitem: body });
       return { id: result.id, body };
     }
@@ -128,9 +132,11 @@
     $("pill-wipe")?.addEventListener("click", () => { wipe(); wiped = false; render(); });
 
     // Configuración
-    $("mode-note").className = viaServer ? "info wiped" : "info warn";
-    $("mode-note").textContent = viaServer
-      ? "Servidor local activo: el token se pide desde el servidor de este equipo."
+    $("mode-note").className = viaServer() ? "info wiped" : "info warn";
+    $("mode-note").textContent = viaServer()
+      ? serverKind === "local"
+        ? "Servidor local activo: el token se pide desde el servidor de este equipo."
+        : "Intermediario público activo: el token se pide desde el servidor, no desde el navegador."
       : "Sin servidor local: Genesys no permite pedir un token Client Credentials desde el navegador. " +
         "Para la prueba real ejecuta la demo con «node server.js» (ver README).";
     const real = conn && !conn.simulated;
@@ -163,7 +169,7 @@
     button.disabled = true;
     button.textContent = "Validando credenciales…";
     try {
-      if (viaServer) await serverCall("api/validate", { conn: c });
+      if (viaServer()) await serverCall("api/validate", { conn: c });
       else await getToken(c, true);
       conn = c;
       wiped = false;
@@ -241,8 +247,12 @@
   });
   window.addEventListener("hashchange", render);
   render();
-  fetch("api/health")
-    .then((r) => r.ok && r.json())
-    .then((d) => { viaServer = !!d?.ok; render(); })
-    .catch(() => {});
+  const healthy = (base) =>
+    fetch(base + "api/health").then((r) => r.ok && r.json()).then((d) => !!d?.ok).catch(() => false);
+  (async () => {
+    if (await healthy("")) [serverBase, serverKind] = ["", "local"];
+    else if (cfg.proxyUrl && (await healthy(cfg.proxyUrl.replace(/\/*$/, "/"))))
+      [serverBase, serverKind] = [cfg.proxyUrl.replace(/\/*$/, "/"), "público"];
+    render();
+  })();
 })();
