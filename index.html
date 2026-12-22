@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Interaxa · Digiturno</title>
+  <meta name="description" content="Solicita tu turno de atención con tu nombre, correo y servicio." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231e293b'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='16' font-weight='700' fill='white' text-anchor='middle'%3EIX%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" />
+  <style>
+    :root {
+      --bg: #ffffff; --fg: #0f172a; --primary: #1e293b; --primary-fg: #f8fafc;
+      --muted: #f1f5f9; --muted-fg: #64748b; --border: #e2e8f0; --sidebar: #f8fafc;
+      --danger: #dc2626; --warn: #d97706; --ok: #16a34a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'DM Sans', system-ui, sans-serif; font-size: 14px; color: var(--fg); background: var(--bg); -webkit-font-smoothing: antialiased; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+    .shell { min-height: 100vh; display: flex; }
+    .sidebar { width: 240px; flex-shrink: 0; background: var(--sidebar); border-right: 1px solid var(--border); padding: 32px 22px; display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0; }
+    .brand { font-weight: 700; font-size: 26px; letter-spacing: -1px; }
+    .brand small { display: block; font-size: 11px; font-weight: 500; letter-spacing: 1.5px; color: var(--muted-fg); margin-top: 2px; }
+    .workspace { margin-top: 40px; border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #fff; }
+    .workspace strong { font-size: 13px; font-weight: 600; } .workspace small { display: block; font-size: 11px; color: var(--muted-fg); margin-top: 3px; }
+    .nav-caption { color: var(--muted-fg); font-size: 10px; letter-spacing: 1.7px; margin: 32px 12px 14px; }
+    .nav { display: block; color: var(--muted-fg); text-decoration: none; border-radius: 8px; padding: 13px; font-size: 13px; font-weight: 500; }
+    .nav:hover { color: var(--primary); }
+    .nav.active { background: var(--muted); color: var(--primary); font-weight: 600; }
+    a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+    .steps-card { text-align: left; }
+    .steps-card .ticket-top { text-align: center; }
+    .steps-card ol { margin: 0; padding: 20px 22px 22px 38px; font-size: 12px; line-height: 1.7; color: var(--muted-fg); }
+    .steps-card li { margin-bottom: 8px; } .steps-card strong { color: var(--fg); font-weight: 600; }
+    .wiped { background: #f0fdf4; color: #166534; }
+    .main { margin-left: 240px; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar { height: 76px; border-bottom: 1px solid var(--border); padding: 0 48px; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--sidebar); }
+    .crumb { color: var(--muted-fg); font-size: 12px; } .crumb span { color: var(--fg); }
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .pill { display: inline-flex; gap: 7px; align-items: center; border: 1px solid var(--border); border-radius: 20px; background: #fff; font-size: 11px; padding: 6px 11px; }
+    .pill button { border: 0; background: none; color: var(--primary); font-size: 11px; font-weight: 600; padding: 0 0 0 4px; text-decoration: underline; }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
+    .dot.off { background: var(--muted-fg); } .dot.warn { background: var(--warn); }
+    .content { width: 100%; max-width: 1100px; margin: 0 auto; padding: 52px 48px 60px; }
+    .eyebrow { font-size: 10px; letter-spacing: 1.6px; color: var(--primary); font-weight: 600; }
+    h1 { font-size: clamp(28px, 3vw, 38px); font-weight: 600; letter-spacing: -1.4px; line-height: 1.2; margin: 14px 0 10px; }
+    .intro { color: var(--muted-fg); margin: 0 0 30px; line-height: 1.6; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; align-items: start; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 28px; box-shadow: 0 4px 22px rgba(0,0,0,.03); }
+    .card h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.4px; margin: 0; }
+    .card-head { padding-bottom: 22px; border-bottom: 1px solid var(--border); margin-bottom: 22px; }
+    .card-head p { margin: 5px 0 0; font-size: 12px; color: var(--muted-fg); }
+    .field { margin-bottom: 20px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 8px; } label span { color: var(--primary); }
+    .link { display: block; margin: 14px auto 0; border: 0; background: none; color: var(--muted-fg); font-size: 12px; text-decoration: underline; }
+    select { width: 100%; height: 46px; border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 13px; background: #fff; }
+    input { width: 100%; height: 46px; border: 1px solid var(--border); border-radius: 8px; padding: 0 14px; font-size: 13px; outline: none; }
+    input:focus { border-color: #94a3b8; box-shadow: 0 0 0 3px #e2e8f0; }
+    .hint { display: block; color: var(--muted-fg); font-size: 10px; margin-top: 7px; }
+    .info { background: var(--muted); border-radius: 8px; padding: 13px; margin: 24px 0 20px; color: var(--muted-fg); font-size: 11px; line-height: 1.7; }
+    .info.warn { background: #fffbeb; color: #92400e; }
+    .btn { width: 100%; height: 48px; border: 0; border-radius: 8px; background: var(--primary); color: var(--primary-fg); font-size: 13px; font-weight: 500; }
+    .btn:disabled { opacity: .6; cursor: progress; }
+    .error { font-size: 12px; color: var(--danger); margin: 0 0 14px; }
+    .ticket { background: var(--muted); border: 1px solid #dbe3ee; border-radius: 14px; overflow: hidden; text-align: center; }
+    .ticket-top { color: var(--primary); font-size: 9px; font-weight: 600; letter-spacing: 1.2px; padding-top: 24px; }
+    .ticket-number { font-size: 40px; letter-spacing: 6px; font-weight: 600; color: var(--primary); padding: 24px 0 12px; }
+    .ticket > p { font-size: 10px; color: var(--muted-fg); margin: 0 0 22px; }
+    .ticket-details { border-top: 1px dashed #cbd5e1; margin: 0 15px; padding: 20px 7px; display: grid; gap: 18px; }
+    .ticket-details div { display: flex; justify-content: space-between; font-size: 11px; } .ticket-details div span:first-child { color: var(--muted-fg); }
+    .tag { font-size: 10px; font-weight: 600; color: var(--primary); background: #e2e8f0; border-radius: 5px; padding: 3px 8px; }
+    .success { text-align: center; }
+    .success > p { color: var(--muted-fg); font-size: 13px; line-height: 1.8; }
+    .big-number { background: var(--muted); border-radius: 10px; padding: 26px; margin: 24px 0; }
+    .big-number small { font-size: 10px; letter-spacing: 1.5px; color: var(--primary); }
+    .big-number strong { display: block; color: var(--primary); font-size: 60px; font-weight: 500; letter-spacing: 5px; padding-top: 8px; }
+    details { text-align: left; margin: 0 0 22px; font-size: 12px; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+    summary { cursor: pointer; font-weight: 600; } summary code { font-weight: 400; }
+    pre { background: var(--sidebar); border-radius: 6px; padding: 12px; font-size: 11px; overflow: auto; margin: 10px 0 0; }
+    .help { text-align: center; color: var(--muted-fg); font-size: 11px; margin-top: 30px; }
+    .help button { border: 0; background: none; color: var(--primary); font-weight: 600; font-size: 11px; }
+    .help-text { margin: 16px auto 0; max-width: 650px; border: 1px solid var(--border); border-radius: 9px; padding: 16px; font-size: 12px; line-height: 1.8; color: var(--muted-fg); }
+    footer { margin-top: auto; padding: 22px 48px; border-top: 1px solid var(--border); color: var(--muted-fg); font-size: 10px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 700px) {
+      .shell { display: block; } .sidebar { position: static; width: 100%; padding: 16px 20px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .workspace, .nav-caption { display: none; } .nav { display: inline-block; padding: 8px 12px; margin-top: 10px; } .main { margin-left: 0; }
+      .topbar { height: auto; padding: 12px 20px; flex-wrap: wrap; } .content { padding: 30px 20px; } footer { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">Interaxa<small>DIGITURNO</small></div>
+      <div class="workspace"><strong>Grupo ITX</strong><small>Centro de atención</small></div>
+      <p class="nav-caption">ATENCIÓN</p>
+      <a class="nav" href="#/" data-view="turno">Solicitar turno</a>
+      <p class="nav-caption">ADMINISTRACIÓN</p>
+      <a class="nav" href="#/configuracion" data-view="config">Configuración</a>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="crumb">Centro de atención › <span id="crumb">Solicitar turno</span></div>
+        <div class="pills">
+          <span class="pill" id="session-pill"></span>
+          <span class="pill" id="platform-pill"><span class="dot"></span>plataforma1</span>
+        </div>
+      </header>
+
+      <!-- ===== Vista: Configuración ===== -->
+      <main class="content" id="view-config" hidden>
+        <div class="eyebrow">ADMINISTRACIÓN</div>
+        <h1>Configuración de la prueba</h1>
+        <p class="intro">Ingresa el cliente OAuth de Genesys para ejecutar una prueba. Los datos se guardan solo en la memoria de esta página
+          y <strong>se eliminan automáticamente</strong> al generar el turno, al recargar o al cerrar la página.</p>
+
+        <div class="grid">
+          <section>
+            <div class="card" id="conn-ready" hidden>
+              <div class="card-head">
+                <h2>Credenciales listas para una prueba</h2>
+                <p id="conn-ready-detail"></p>
+              </div>
+              <a class="btn" href="#/">Ir a Solicitar turno</a>
+              <button class="link" id="wipe" type="button">Eliminar credenciales ahora</button>
+            </div>
+
+            <div class="card" id="conn-card">
+              <div class="card-head">
+                <h2>Cliente de Genesys Cloud</h2>
+                <p>Client Credentials. No se guardan en el navegador ni en ningún servidor.</p>
+              </div>
+              <form id="conn-form" autocomplete="off">
+                <div class="field">
+                  <label for="c-region">Región</label>
+                  <select id="c-region"></select>
+                </div>
+                <div class="field">
+                  <label for="c-client">Client ID <span>*</span></label>
+                  <input id="c-client" autocomplete="off" spellcheck="false" />
+                </div>
+                <div class="field">
+                  <label for="c-secret">Client Secret <span>*</span></label>
+                  <input id="c-secret" type="password" autocomplete="new-password" />
+                </div>
+                <div class="field">
+                  <label for="c-type">Worktype ID (typeId) <span>*</span></label>
+                  <input id="c-type" autocomplete="off" spellcheck="false" />
+                </div>
+                <div class="field">
+                  <label for="c-queue">Queue ID (queueId) <span>*</span></label>
+                  <input id="c-queue" autocomplete="off" spellcheck="false" />
+                </div>
+                <p class="error" id="conn-error" role="alert" hidden></p>
+                <button class="btn" id="connect" type="submit">Guardar y validar</button>
+              </form>
+            </div>
+          </section>
+
+          <aside class="ticket steps-card">
+            <div class="ticket-top">CÓMO SE USA</div>
+            <ol>
+              <li>Ingresa el cliente y pulsa <strong>Guardar y validar</strong>.</li>
+              <li>Ve a <strong>Solicitar turno</strong> y genera el turno.</li>
+              <li>El workitem se crea en Genesys y las credenciales <strong>se eliminan</strong>.</li>
+              <li>Para otra prueba, vuelve a ingresarlas.</li>
+            </ol>
+          </aside>
+        </div>
+      </main>
+
+      <!-- ===== Vista: Solicitar turno ===== -->
+      <main class="content" id="view-turno">
+        <div class="eyebrow">TU ATENCIÓN COMIENZA AQUÍ</div>
+        <h1>Menos espera. Más atención.</h1>
+        <p class="intro">Solicita tu turno en unos pasos y déjanos acompañarte.</p>
+
+        <div class="grid">
+          <section>
+            <!-- Sin configuración -->
+            <div class="card" id="need-card" hidden>
+              <div class="card-head">
+                <h2>Falta configurar la prueba</h2>
+                <p>Ingresa el cliente de Genesys en Configuración para que el turno se envíe como workitem.</p>
+              </div>
+              <div class="info wiped" id="wiped-note" hidden>Las credenciales de la prueba anterior se eliminaron. Ingrésalas de nuevo para otra prueba.</div>
+              <a class="btn" href="#/configuracion">Ir a Configuración</a>
+              <button class="link" id="simulate" type="button">Usar modo simulación (sin Genesys)</button>
+            </div>
+
+            <!-- Paso 1: formulario -->
+            <div class="card" id="form-card" hidden>
+              <div class="card-head">
+                <h2>Cuéntanos qué necesitas</h2>
+                <p>Completa tus datos para generar un turno.</p>
+              </div>
+              <form id="ticket-form" novalidate>
+                <div class="field">
+                  <label for="name">Nombre completo <span>*</span></label>
+                  <input id="name" autocomplete="name" maxlength="100" placeholder="Escribe tu nombre completo" required />
+                </div>
+                <div class="field">
+                  <label for="email">Correo electrónico <span>*</span></label>
+                  <input id="email" type="email" autocomplete="email" maxlength="254" placeholder="nombre@ejemplo.com" required />
+                  <small class="hint">Este correo quedará asociado a tu solicitud.</small>
+                </div>
+                <div class="field">
+                  <label for="service">Servicio que necesitas <span>*</span></label>
+                  <input id="service" maxlength="200" placeholder="Describe el servicio que necesitas" required />
+                </div>
+                <div class="info">Los datos de atención se asignan automáticamente. No necesitas completar nada más.</div>
+                <div class="info warn" id="sim-note" hidden>Modo simulación: el turno se genera, pero no se envía nada a Genesys.</div>
+                <p class="error" id="form-error" role="alert" hidden></p>
+                <button class="btn" id="submit" type="submit">Generar mi turno</button>
+              </form>
+            </div>
+
+            <!-- Paso 2: turno generado -->
+            <div class="card success" id="success" hidden aria-live="polite">
+              <h2>¡Tu turno está listo!</h2>
+              <p>Gracias, <span id="success-name"></span>. Tu servicio solicitado es <strong id="success-service"></strong>.</p>
+              <div class="big-number"><small>TU CONSECUTIVO</small><strong id="success-number"></strong></div>
+              <details>
+                <summary>Workitem en Genesys: <code id="workitem-id"></code></summary>
+                <pre id="workitem-body"></pre>
+              </details>
+              <button class="btn" id="again" type="button">Solicitar otro turno</button>
+            </div>
+          </section>
+
+          <aside class="ticket">
+            <div class="ticket-top">TU TURNO</div>
+            <div class="ticket-number" id="preview-number">— — — —</div>
+            <p id="preview-caption">Tu número se generará al confirmar</p>
+            <div class="ticket-details">
+              <div><span>Estado</span><span class="tag" id="cfg-status"></span></div>
+              <div><span>Grupo de interés</span><strong id="cfg-group"></strong></div>
+              <div><span>Plataforma</span><strong id="cfg-platform"></strong></div>
+            </div>
+          </aside>
+        </div>
+
+        <div class="help">¿Es tu primera vez? <button id="help-toggle" type="button" aria-expanded="false">Conoce cómo funciona →</button></div>
+        <div class="help-text" id="help-text" hidden>
+          Escribe tu nombre, un correo válido y el servicio que necesitas. Pulsa “Generar mi turno” y conserva el consecutivo.
+          El estado, el grupo de interés y la plataforma se asignan automáticamente, y la solicitud se envía a Genesys Cloud como un workitem.
+        </div>
+      </main>
+
+      <footer>Interaxa · Digiturno · Demo</footer>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
