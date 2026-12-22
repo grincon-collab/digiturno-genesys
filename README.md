@@ -9,6 +9,7 @@ como un **workitem** (`POST /api/v2/taskmanagement/workitems`), con el mismo cue
 | `index.html` | Pantalla y estilos                                   |
 | `app.js`     | Token OAuth, consecutivo y envío del workitem        |
 | `config.js`  | Valores fijos no sensibles (estado, grupo, plataforma) |
+| `server.js`  | Servidor local opcional: pide el token y crea el workitem desde el servidor |
 
 ## Datos sensibles
 
@@ -43,14 +44,22 @@ El cliente OAuth necesita un rol con permiso para crear workitems (`Workitems > 
 | `interest_group_text`  | `ITX`              |
 | `platform_text`        | `plataforma1`      |
 
-## Ejecutar localmente
+## Ejecutar localmente (prueba real con Client Credentials)
+
+Genesys **no permite** pedir un token Client Credentials desde el navegador (CORS). Por eso, para la prueba
+real se usa el servidor local, que hace las llamadas a Genesys desde el equipo. Requiere Node.js 18 o superior,
+sin instalar nada más:
 
 ```bash
-python -m http.server 8080
+node server.js
 ```
 
-Abre `http://localhost:8080/`.
+Abre `http://localhost:8080/`. La página detecta el servidor y lo indica en **Configuración**
+("Servidor local activo"). El servidor solo escucha en `127.0.0.1` y no guarda credenciales ni tokens.
 
 ## Publicación
 
 GitHub Pages desde la rama `main`, carpeta raíz: https://grincon-collab.github.io/digiturno-genesys/
+
+En la URL pública no hay servidor: funciona el **modo simulación**, y la prueba con Client Credentials
+queda bloqueada por Genesys. Para la prueba real usa `node server.js`.

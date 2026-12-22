@@ -16,6 +16,20 @@
   let conn = null;  // { region, clientId, clientSecret, typeId, queueId } | { simulated: true }
   let token = null; // { value, expiresAt }
   let wiped = false;
+  // Con "node server.js" las llamadas a Genesys las hace el servidor local (sin CORS).
+  // En GitHub Pages no hay servidor y se llama directo desde el navegador.
+  let viaServer = false;
+
+  async function serverCall(route, payload) {
+    const res = await fetch(route, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || `Error del servidor local (HTTP ${res.status}).`);
+    return data;
+  }
 
   function wipe() {
     conn = null;
@@ -76,6 +90,10 @@
       return { id: "SIMULADO", body };
     }
     const c = conn;
+    if (viaServer) {
+      const result = await serverCall("api/workitem", { conn: c, workitem: body });
+      return { id: result.id, body };
+    }
     const send = async (force) =>
       fetch(`https://api.${c.region}/api/v2/taskmanagement/workitems`, {
         method: "POST",
@@ -110,6 +128,11 @@
     $("pill-wipe")?.addEventListener("click", () => { wipe(); wiped = false; render(); });
 
     // Configuración
+    $("mode-note").className = viaServer ? "info wiped" : "info warn";
+    $("mode-note").textContent = viaServer
+      ? "Servidor local activo: el token se pide desde el servidor de este equipo."
+      : "Sin servidor local: Genesys no permite pedir un token Client Credentials desde el navegador. " +
+        "Para la prueba real ejecuta la demo con «node server.js» (ver README).";
     const real = conn && !conn.simulated;
     $("conn-ready").hidden = !real;
     $("conn-card").hidden = !!real;
@@ -140,7 +163,8 @@
     button.disabled = true;
     button.textContent = "Validando credenciales…";
     try {
-      await getToken(c, true);
+      if (viaServer) await serverCall("api/validate", { conn: c });
+      else await getToken(c, true);
       conn = c;
       wiped = false;
       $("conn-form").reset();
@@ -217,4 +241,8 @@
   });
   window.addEventListener("hashchange", render);
   render();
+  fetch("api/health")
+    .then((r) => r.ok && r.json())
+    .then((d) => { viaServer = !!d?.ok; render(); })
+    .catch(() => {});
 })();
